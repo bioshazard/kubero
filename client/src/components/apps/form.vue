@@ -73,6 +73,9 @@
         </v-col>
       </v-row>
 
+      <v-alert v-if="domainCheckUnavailable" type="warning" variant="tonal" class="mb-4">
+        Kubero cannot list cluster domains. Check availability before changing a domain.
+      </v-alert>
       <v-row
         v-for="(host, index) in ingress.hosts"
         :key="index"
@@ -1418,6 +1421,7 @@ export default defineComponent({
         },
       ],
       takenDomains: [] as string[],
+      domainCheckUnavailable: false,
       advanced: localStorage.getItem("kubero-advanced-app-config") === "true",
       panel: [0],
       valid: false,
@@ -1834,9 +1838,13 @@ export default defineComponent({
       return domainsList;
     },
     async getDomains() {
-      return axios.get("/api/kubernetes/domains").then((response) => {
+      try {
+        const response = await axios.get("/api/kubernetes/domains");
         this.takenDomains = this.whiteListDomains(response.data);
-      });
+      } catch (error) {
+        if (!axios.isAxiosError(error) || error.response?.status !== 403) throw error;
+        this.domainCheckUnavailable = true;
+      }
     },
     checkDomainAvailability(domain: string) {
       if (this.takenDomains.includes(domain)) {
@@ -1962,7 +1970,7 @@ export default defineComponent({
           // extract defaultEnvvars from pipeline phase
           for (let i = 0; i < this.pipelineData.phases.length; i++) {
             if (this.pipelineData.phases[i].name == this.phase) {
-              this.envVars = this.pipelineData.phases[i].defaultEnvvars;
+              this.envVars = this.pipelineData.phases[i].defaultEnvvars ?? [];
             }
           }
 
@@ -2099,20 +2107,16 @@ export default defineComponent({
             this.resourceVersion = response.data.metadata.resourceVersion;
 
             // Open Panel if there is some data to show
-            if (response.data.spec.envVars.length > 0) {
+            if (response.data.spec.envVars?.length) {
               this.panel.push(6);
             }
-            if (
-              response.data.spec.serviceAccount &&
-              Object.entries(response.data.spec.serviceAccount?.annotations)
-                .length > 0
-            ) {
+            if (Object.keys(response.data.spec.serviceAccount?.annotations ?? {}).length) {
               this.panel.push(5);
             }
-            if (response.data.spec.extraVolumes.length > 0) {
+            if (response.data.spec.extraVolumes?.length) {
               this.panel.push(8);
             }
-            if (response.data.spec.cronjobs.length > 0) {
+            if (response.data.spec.cronjobs?.length) {
               this.panel.push(9);
             }
 
@@ -2144,8 +2148,8 @@ export default defineComponent({
             this.docker.tag = response.data.spec.image.tag || "latest";
             this.docker.command = command;
             this.autodeploy = response.data.spec.autodeploy;
-            this.envVars = response.data.spec.envVars;
-            this.serviceAccount = response.data.spec.serviceAccount;
+            this.envVars = response.data.spec.envVars ?? [];
+            this.serviceAccount = response.data.spec.serviceAccount ?? { annotations: {} };
             if (
               response.data.spec.serviceAccount &&
               response.data.spec.serviceAccount.annotations
@@ -2157,25 +2161,31 @@ export default defineComponent({
                 value: value as string,
               }));
             }
-            this.extraVolumes = response.data.spec.extraVolumes;
+            this.extraVolumes = response.data.spec.extraVolumes ?? [];
             this.containerPort = response.data.spec.image.containerPort;
             this.podsize = response.data.spec.podsize;
-            this.autoscale = response.data.spec.autoscale;
+            this.autoscale = response.data.spec.autoscale ?? false;
             this.webreplicas = response.data.spec.web.replicaCount;
             this.workerreplicas = response.data.spec.worker.replicaCount;
             this.webreplicasrange = [
-              response.data.spec.web.autoscaling.minReplicas,
-              response.data.spec.web.autoscaling.maxReplicas,
+              response.data.spec.web.autoscaling?.minReplicas ?? 1,
+              response.data.spec.web.autoscaling?.maxReplicas ?? 3,
             ];
             this.workerreplicasrange = [
-              response.data.spec.worker.autoscaling.minReplicas,
-              response.data.spec.worker.autoscaling.maxReplicas,
+              response.data.spec.worker.autoscaling?.minReplicas ?? 0,
+              response.data.spec.worker.autoscaling?.maxReplicas ?? 0,
             ];
-            this.cronjobs =
-              this.cronjobUnformat(response.data.spec.cronjobs) || [];
+            this.cronjobs = this.cronjobUnformat(response.data.spec.cronjobs ?? []);
             this.addons = response.data.spec.addons || [];
-            this.vulnerabilityscan = response.data.spec.vulnerabilityscan;
-            this.ingress = response.data.spec.ingress || {};
+            if (response.data.spec.vulnerabilityscan) {
+              this.vulnerabilityscan = response.data.spec.vulnerabilityscan;
+            }
+            this.ingress = {
+              ...response.data.spec.ingress,
+              hosts: response.data.spec.ingress?.hosts ?? [],
+              tls: response.data.spec.ingress?.tls ?? [],
+              annotations: response.data.spec.ingress?.annotations ?? {},
+            };
             this.healthcheck = response.data.spec.healthcheck || {
               enabled: true,
               path: "/",
@@ -2187,7 +2197,7 @@ export default defineComponent({
             // iterate over ingress hosts and fill sslIndex
             for (let i = 0; i < this.ingress.hosts.length; i++) {
               this.sslIndex.push(
-                this.ingress.tls[0].hosts.includes(this.ingress.hosts[i].host)
+                this.ingress.tls[0]?.hosts?.includes(this.ingress.hosts[i].host) ?? false
               );
             }
 

@@ -9,6 +9,7 @@ import { registerPlugins } from '@/plugins'
 
 // Components
 import App from './App.vue'
+import router from './router'
 
 // Composables
 import { createApp } from 'vue'
@@ -18,4 +19,12 @@ const app = createApp(App)
 
 registerPlugins(app)
 
-app.mount('#app')
+// Keep the initial HTML visible until the first lazy-loaded view is ready.
+router.isReady().then(
+  () => app.mount('#app'),
+  (error) => {
+    console.error(error)
+    const status = document.getElementById('startup')
+    if (status) status.textContent = 'Kubero could not load this page.'
+  },
+)

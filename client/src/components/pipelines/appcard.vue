@@ -33,7 +33,7 @@
         >
             <v-icon start style="vertical-align:baseline" color="kubero">mdi-git</v-icon>
             <div class="grey--text text-subtitle-1">
-                {{ app.gitrepo.ssh_url }}
+                {{ app.gitrepo?.ssh_url }}
             </div>
         </v-row>
         <v-row
@@ -89,7 +89,7 @@
     </v-card-text>
     <v-divider></v-divider>
 
-    <span v-if="app.addons.length > 0">
+    <span v-if="app.addons?.length">
     <v-card-text>
       <v-avatar
         rounded
@@ -104,7 +104,7 @@
     </span>
 
 
-    <v-card-actions class="ml-2">
+    <v-card-actions class="app-actions">
         <v-btn
             title="Restart App"
             color="deep-purple lighten-2"
@@ -134,7 +134,7 @@
         </v-btn>
         <v-btn
             title="Open App"
-            v-if="app.ingress.hosts.length > 0"
+            v-if="app.ingress?.hosts?.[0]?.host"
             color="deep-purple lighten-2"
             variant="text"
             :href="'//'+app.ingress?.hosts[0].host" target="_blank"
@@ -372,6 +372,20 @@ export default defineComponent({
 </style>
 
 <style scoped>
+.text-subtitle-1 {
+  overflow-wrap: anywhere;
+}
+.app-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .app-actions .v-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+}
 .v-avatar {
   background-color: rgba(70, 70, 70, 0.2);
   margin-left: 10px

@@ -1,5 +1,6 @@
 <template>
-  <router-view />
+  <router-view v-if="$route.matched.length" />
+  <p v-else>Page not found. <a href="/">Return to Kubero</a></p>
 </template>
 
 <style>

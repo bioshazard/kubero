@@ -7,8 +7,9 @@
         <v-card
         elevation="10"
         width="400px"
-        class="ma-10"
-        style="margin-top: 300px !important;"
+        max-width="calc(100% - 48px)"
+        class="mb-6"
+        style="margin-top: clamp(24px, 15vh, 180px);"
         >
         <v-card-text>
         <v-img
