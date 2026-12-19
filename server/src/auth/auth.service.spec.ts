@@ -20,6 +20,7 @@ describe('AuthService', () => {
       findOneFull: jest.fn(),
       findOneOrCreate: jest.fn().mockResolvedValue({
         userId: 3,
+        roleId: 'guest',
         username: 'oauthuser',
         emails: [{ value: 'undefined@kubero.dev'  }],
       }),
@@ -144,6 +145,25 @@ describe('AuthService', () => {
   });
 
   describe('loginOAuth2', () => {
+    it('uses the existing OIDC account and preserves its groups and role', async () => {
+      usersService.findOneFull.mockResolvedValueOnce({
+        id: '2', username: 'owner', isActive: true, roleId: '1',
+        role: { name: 'admin' }, userGroups: [{ name: 'admin' }],
+      });
+      await service.loginOAuth2({ provider: 'oidc', username: 'owner', emails: [] });
+      expect(usersService.findOneOrCreate).not.toHaveBeenCalled();
+      expect(jwtService.sign).toHaveBeenCalledWith(expect.objectContaining({
+        userId: '2', role: 'admin', userGroups: ['admin'],
+      }));
+    });
+
+    it.each([null, { isActive: false }])('rejects unavailable OIDC accounts', async (user) => {
+      usersService.findOneFull.mockResolvedValueOnce(user);
+      await expect(service.loginOAuth2({ provider: 'oidc', username: 'owner', emails: [] }))
+        .rejects.toThrow('Account unavailable');
+      expect(jwtService.sign).not.toHaveBeenCalled();
+    });
+
     it('should sign and return token for OAuth2 user', async () => {
       usersService.findOneFull.mockResolvedValueOnce({
         id: 3,
@@ -194,11 +214,13 @@ describe('AuthService', () => {
       jest.spyOn(ConfigService, 'getLocalauthEnabled').mockReturnValue(true);
       jest.spyOn(ConfigService, 'getGithubEnabled').mockReturnValue(false);
       jest.spyOn(ConfigService, 'getOauth2Enabled').mockReturnValue(true);
+      jest.spyOn(ConfigService, 'getOidcEnabled').mockReturnValue(false);
       const result = service.getMethods();
       expect(result).toEqual({
         local: true,
         github: false,
         oauth2: true,
+        oidc: false,
       });
     });
   });

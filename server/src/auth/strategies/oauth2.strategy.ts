@@ -17,6 +17,28 @@ export interface UserProfile {
   _json: Record<string, unknown>;
 }
 
+export function userInfoProfile(json: Record<string, any>): UserProfile {
+  // Use stable identifiers for username (never display name)
+  // Fallback order: OIDC preferred_username > Gitea login > email > sub/id
+  const username =
+    json.preferred_username ||
+    json.login ||
+    json.email ||
+    String(json.sub ?? json.id ?? '');
+  if (!username) throw new Error('Missing user identifier');
+  return {
+    id: json.sub || json.id,
+    username,
+    displayName: json.name || json.full_name || json.preferred_username || username,
+    email: json.email,
+    emails: json.email ? [{ value: json.email }] : [],
+    photos: (json.picture || json.avatar_url) ? [{ value: json.picture || json.avatar_url }] : [],
+    provider: 'oauth2',
+    _raw: JSON.stringify(json),
+    _json: json,
+  };
+}
+
 const REQUIRED_ENV_VARS = [
   'OAUTH2_CLIENT_AUTH_URL',
   'OAUTH2_CLIENT_TOKEN_URL',
@@ -71,25 +93,7 @@ export class Oauth2Strategy extends PassportStrategy(Strategy) {
 
           try {
             const json = JSON.parse(body);
-            // Use stable identifiers for username (never display name)
-            // Fallback order: OIDC preferred_username > Gitea login > email > sub/id
-            const username =
-              json.preferred_username ||
-              json.login ||
-              json.email ||
-              String(json.sub || json.id);
-            const profile: UserProfile = {
-              id: json.sub || json.id,
-              username,
-              displayName: json.name || json.full_name || json.preferred_username || username,
-              email: json.email,
-              emails: json.email ? [{ value: json.email }] : [],
-              photos: (json.picture || json.avatar_url) ? [{ value: json.picture || json.avatar_url }] : [],
-              provider: 'oauth2',
-              _raw: body,
-              _json: json,
-            };
-            done(null, profile);
+            done(null, userInfoProfile(json));
           } catch (e) {
             this.logger.error('Failed to parse userinfo:', e);
             done(e as Error);

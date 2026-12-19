@@ -7,6 +7,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { GithubStrategy } from './strategies/github.strategy';
 import { Oauth2Strategy } from './strategies/oauth2.strategy';
 import { AuthController } from './auth.controller';
+import { OidcController } from './oidc.controller';
 import { AuditModule } from '../audit/audit.module';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '../config/config.service';
@@ -40,7 +41,7 @@ if (ConfigService.getGithubEnabled()) {
     }),
   ],
   providers: providers,
-  controllers: [AuthController],
+  controllers: ConfigService.getOidcEnabled() ? [AuthController, OidcController] : [AuthController],
   exports: [AuthService, JwtModule, UsersModule],
 })
 export class AuthModule {}

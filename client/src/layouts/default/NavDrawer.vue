@@ -329,7 +329,7 @@ export default defineComponent({
             //localStorage.removeItem("kubero.JWT_TOKEN");
             // Remove cookie
             cookies.remove("kubero.JWT_TOKEN");
-            router.push("/login")
+            router.push("/login?local=1")
         },
     },
     mounted() {

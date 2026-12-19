@@ -1,5 +1,5 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { UsersService } from '../users/users.service';
+import { PartialPrismaUser, UsersService } from '../users/users.service';
 import { KubernetesService } from '../kubernetes/kubernetes.service';
 import { ConfigService } from '../config/config.service';
 import { AuditService } from '../audit/audit.service';
@@ -105,25 +105,26 @@ export class AuthService {
       );
     }
 
-    const user = (await this.usersService.findOneOrCreate(
-      username,
-      email,
-      provider,
-      image,
-    )) as any;
+    const user: (PartialPrismaUser & {
+      role?: { name: string } | null;
+      userGroups?: { name: string }[];
+    }) | null = provider === 'oidc'
+      ? await this.usersService.findOneFull(username)
+      : await this.usersService.findOneOrCreate(username, email, provider, image);
+    if (provider === 'oidc' && !user?.isActive) {
+      throw new HttpException('Account unavailable', HttpStatus.FORBIDDEN);
+    }
     if (!user) {
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
 
-    const permissions = await this.rolesService.getPermissions(user.roleId);
-    user.permissions = permissions.map((p) => `${p.resource}:${p.action}`);
-
+    const permissions = user.roleId ? await this.rolesService.getPermissions(user.roleId) : [];
     const u = {
       userId: user.id,
       username: user.username,
       role: user.role ? user.role.name : 'none',
       userGroups: user.userGroups ? user.userGroups.map((g) => g.name) : [],
-      permissions: user.permissions ? user.permissions : [],
+      permissions: permissions.map((p) => `${p.resource}:${p.action}`),
       strategy: 'oauth2',
     };
     return this.jwtService.sign(u);
@@ -181,11 +182,12 @@ export class AuthService {
     return { message: message, status: status };
   }
 
-  getMethods(): { local: boolean; github: boolean; oauth2: boolean } {
+  getMethods() {
     const methods = {
       local: ConfigService.getLocalauthEnabled(),
       github: ConfigService.getGithubEnabled(),
       oauth2: ConfigService.getOauth2Enabled(),
+      oidc: ConfigService.getOidcEnabled(),
     };
     return methods;
   }

@@ -779,6 +779,14 @@ export class ConfigService {
     );
   }
 
+  public static getOidcEnabled(): boolean {
+    return Boolean(
+      process.env.OIDC_ISSUER && process.env.OIDC_CLIENT_ID &&
+      process.env.OIDC_CLIENT_SECRET && process.env.OIDC_REDIRECT_URI &&
+      process.env.OIDC_USERNAME,
+    );
+  }
+
   public static getOauth2Enabled(): boolean {
     // return true only when all required OAuth2 env vars are present
     return (

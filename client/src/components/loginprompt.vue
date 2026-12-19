@@ -29,6 +29,12 @@
             User: <b>demo/reader</b><br>
             Pass: <b>kubero</b>
         </v-alert>
+        <v-alert v-if="$route.query.error === 'oidc'" type="warning" class="mb-4">
+            Single sign-on failed. Try again or sign in locally.
+        </v-alert>
+        <v-btn v-if="authMethods.oidc" block color="primary" href="/api/auth/oidc">
+            Sign in with OpenID Connect
+        </v-btn>
         <div v-if="authMethods.local" class="py-5">
             <v-alert
                 v-show="error"
@@ -113,7 +119,8 @@ export default defineComponent({
         authMethods : {
             "local": false,
             "github": false,
-            "oauth2": false
+            "oauth2": false,
+            "oidc": false
         }
     }),
     computed: {
@@ -139,7 +146,10 @@ export default defineComponent({
             axios
                 .get("/api/auth/methods")
                 .then((result) => {
-                    //console.log(result.data)
+                    if (result.data.oidc && !this.$route.query.error && !this.$route.query.local) {
+                        window.location.replace('/api/auth/oidc')
+                        return
+                    }
                     this.authMethods = result.data
                 })
                 .catch((err) => {

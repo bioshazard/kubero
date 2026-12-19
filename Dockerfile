@@ -1,19 +1,21 @@
-FROM node:22-alpine AS build
+FROM node:22-alpine AS dependencies
 ENV NODE_ENV=development
 
 WORKDIR /build
+COPY server/package.json server/yarn.lock ./server/
+COPY server/prisma ./server/prisma
+RUN yarn --cwd server install --frozen-lockfile
+COPY client/package.json client/yarn.lock ./client/
+RUN yarn --cwd client install --frozen-lockfile
 
+FROM dependencies AS build
 ## Server
 COPY server ./server
-RUN cd /build/server && \
-    yarn install
 RUN cd /build/server && \
     yarn build
 
 ## Client
 COPY client ./client
-RUN cd /build/client && \
-    yarn install
 RUN cd /build/client && \
     yarn build 
 

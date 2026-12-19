@@ -9,6 +9,9 @@ export class GetMethodsDTO {
 
   @ApiProperty({ default: false })
   oauth2: boolean;
+
+  @ApiProperty({ default: false })
+  oidc: boolean;
 }
 
 export class LoginOKResponseDTO {

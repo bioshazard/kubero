@@ -96,9 +96,10 @@ describe('AuthController', () => {
         local: true,
         github: false,
         oauth2: true,
+        oidc: false,
       });
       const result = await controller.getMethods();
-      expect(result).toEqual({ local: true, github: false, oauth2: true });
+      expect(result).toEqual({ local: true, github: false, oauth2: true, oidc: false });
     });
   });
 
