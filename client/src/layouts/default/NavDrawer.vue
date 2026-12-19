@@ -134,7 +134,7 @@
                 :title="$t('navigation.documentation')">
             </v-list-item>
             <v-list-item 
-                link href="https://github.com/kubero-dev/kubero" 
+                link :href="sourceUrl"
                 target="_blank"
                 prepend-icon="mdi-github"
                 :title="$t('navigation.github')">
@@ -207,7 +207,7 @@
                         auto-grow
                     ></v-textarea>
 
-                    <a href="https://github.com/kubero-dev/kubero/releases" target="_blank">List of latest Kubero releases</a>
+                    <a href="https://github.com/kubero-dev/kubero/releases" target="_blank">Upstream Kubero releases</a>
                 </v-col>
                 <!--
                 <v-col cols="12">
@@ -266,6 +266,7 @@ import { ref, onMounted } from 'vue'
 import { useTheme } from 'vuetify'
 import axios from 'axios'
 const theme = useTheme()
+const sourceUrl = import.meta.env.VITE_SOURCE_URL || 'https://github.com/kubero-dev/kubero'
 
 const userAvatar = ref<string>('')
 const userName = ref<string>('')

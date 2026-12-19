@@ -20,6 +20,7 @@ RUN cd /build/server && \
 
 ## Client
 COPY client ./client
+ARG VITE_SOURCE_URL
 RUN cd /build/client && \
     yarn build
 
@@ -33,7 +34,8 @@ FROM ${BUILD_STAGE} AS artifacts
 FROM node:22-alpine AS release
 ARG VERSION=unknown
 
-LABEL maintainer='www.kubero.dev'
+LABEL org.opencontainers.image.title="Kubero"
+LABEL org.opencontainers.image.licenses="GPL-3.0-only"
 LABEL version=$VERSION
 
 ENV NODE_ENV=production
@@ -45,6 +47,7 @@ COPY --from=artifacts /build/server/package.json /app/server/package.json
 COPY --from=artifacts /build/server/src/deployments/templates /app/server/deployments/templates
 COPY --from=artifacts /build/server/node_modules /app/server/node_modules
 COPY server/prisma /app/server/prisma
+COPY LICENSE /app/server/LICENSE
 
 RUN test -s /app/server/public/index.html && test -s /app/server/main.js
 ENV DATABASE_URL=file:/app/server/db/kubero.sqlite
