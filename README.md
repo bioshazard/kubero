@@ -1,3 +1,5 @@
+**Talos fork** · [Static Forgejo releases](STATIC.md) · [Single-account OIDC](OIDC.md)
+
 ![](https://raw.githubusercontent.com/kubero-dev/docs/refs/heads/main/static/assets/logo/kubero-logo-horizontal.png)
 
 ---

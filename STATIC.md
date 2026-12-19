@@ -1,0 +1,13 @@
+# Static Forgejo releases
+
+This opt-in path targets trusted npm sites on main. A push to the existing Gitea endpoint must carry the signature of the exact request bytes and match the configured repository SSH URL and branch. A site needs a lockfile, a build script and dist/index.html. Tests run before the build if declared.
+
+Set KUBERO_STATIC_PIPELINES to a comma-separated list of pipeline names, KUBERO_STATIC_NAMESPACE to a dedicated build namespace, and KUBERO_STATIC_REGISTRY to the Forgejo registry hostname and private package owner separated by a slash. Use OIDC_USERNAME to restrict retry and rollback controls to the owner. The in-cluster dashboard account needs get/list/patch on KuberoApps only in enrolled production namespaces and create/get on Jobs plus list on Pods in the build namespace. Keep unrelated credentials and workloads out of that namespace.
+
+Create a read-only SSH deploy key per app. In the build namespace store it and pinned host keys as deploykey and known_hosts in source-PIPELINE-APP. The static-publisher Docker secret grants package writes only. Give runtime pods a separate pull-only secret. No build container receives a cluster token. Only fetch mounts the key, and only the fixed publisher mounts registry credentials. See [the job](server/src/deployments/templates/static.yaml).
+
+Provision KuberoApp with deploymentstrategy git, buildstrategy external, autodeploy true, branch main, production phase, image repository REGISTRY/PIPELINE-APP, initial tag pending, zero web replicas, and staticRelease set to {requested: FULL_COMMIT_SHA, state: building}. Set the runtime command to caddy file-server --listen :8080 --root /srv. Configure a tokenless service account, restricted pod settings and ingress separately. The operator uses the external strategy to skip build init containers.
+
+The dashboard reconciles persisted requests every 15 seconds or every 3 seconds during builds. It checks main against the requested SHA, builds in a temporary job, and patches the image by digest only after publication. A resource-version check prevents a stale completion from replacing newer intent. Failed requests leave the deployed image in place. Retry starts a new attempt. Rollback swaps the current and previous digest without a rebuild. Keep both tags in the registry. Publication and Kubernetes readiness are separate, so check the rollout. Re-send missed push events after dashboard downtime.
+
+Use the Dockerfile for releases. For local server-only development with static releases enabled, copy the job YAML into dist/deployments/templates after building. The production Dockerfile includes the template automatically.
