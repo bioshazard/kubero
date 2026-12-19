@@ -1,6 +1,6 @@
 <template>
   <v-container>
-    <v-tabs v-model="tab" background-color="primary" dark>
+    <v-tabs v-model="tab" class="account-tabs" background-color="primary" dark>
       <v-tab>{{ $t('accounts.users') }}</v-tab>
       <v-tab>{{ $t('accounts.teams') }}</v-tab>
       <v-tab>{{ $t('accounts.roles') }}</v-tab>

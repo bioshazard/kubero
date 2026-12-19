@@ -86,26 +86,26 @@ export default defineComponent({
 
 .severity-unknown {
     background-color: lightgrey !important;
-    color: #0000008a !important;
+    color: #272727 !important;
 }
 .severity-low {
     background-color: #fdfda0 !important;
-    color: #0000008a !important;
+    color: #272727 !important;
 }
 .severity-medium {
     background-color: #ffd07a !important;
-    color: #0000008a !important;
+    color: #272727 !important;
 }
 .severity-high {
     background-color: #ff946d !important;
-    color: #0000008a !important;
+    color: #272727 !important;
 }
 .severity-critical {
     background-color: #ff8080 !important;
-    color: #0000008a !important;
+    color: #272727 !important;
 }
 .severity-total {
-    background-color: gray !important;
+    background-color: #555 !important;
     color: whitesmoke!important;
 }
 

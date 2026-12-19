@@ -1,22 +1,22 @@
 <template>
 
-    <v-row
+    <v-row no-gutters
         align="center"
         justify="space-around"
     >
         <v-card
         elevation="10"
         width="400px"
-        max-width="calc(100% - 48px)"
+        max-width="calc(100% - 32px)"
         class="mb-6"
-        style="margin-top: clamp(24px, 15vh, 180px);"
+        style="margin-top: clamp(16px, 9dvh, 120px);"
         >
         <v-card-text>
         <v-img
             src="/img/icons/hexagon3.svg"
             max-height="100"
             max-width="100"
-            class="mx-auto"
+            class="mx-auto mb-4"
         ></v-img>
 
 
@@ -49,20 +49,20 @@
                 <v-text-field
                     v-model="username"
                     label="username"
-                    name="username"
+                    name="username" autocomplete="username"
                     required
                 ></v-text-field>
                 <v-text-field
                     v-model="password"
                     label="password"
                     type="password"
-                    name="password"
+                    name="password" autocomplete="current-password"
                     required
                 ></v-text-field>
                 <v-btn
                     depressed
                     color="primary"
-                    type="submit"
+                    type="submit" block
                 >Login</v-btn>
             </form>
         </div>

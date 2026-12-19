@@ -1,10 +1,7 @@
 <template>
     <v-container>
-        <v-row class="justify-space-between mb-2">
-            <v-col cols="10" sm="10" md="10" lg="10" xl="10">
-                <!--<h1>Vulnerabilities in {{ app }}</h1>-->
-            </v-col>
-            <v-col>
+        <v-row class="justify-end mb-2">
+            <v-col cols="auto">
                 <Buildsform :pipeline="pipeline" :phase="phase" :app="app" :appData="appData"></Buildsform>
             </v-col>
         </v-row>
@@ -30,7 +27,7 @@
                 <div>
                     <v-card-title>
                         <v-row>
-                            <v-col cols="1">
+                            <v-col cols="auto">
                                 <v-badge v-if="b.state != 'Active'" :color="getStatusColor(b.state)" :icon="getStatusIcon(b.state)" location="top end">
                                     <v-icon class="mb-2 buildpacks" v-if="b.buildstrategy == 'buildpacks'"></v-icon>
                                     <v-icon class="mb-2 nixpacks" v-if="b.buildstrategy == 'nixpacks'"></v-icon>
@@ -43,7 +40,7 @@
                                 </span>
 
                             </v-col>
-                            <v-col cols="11">
+                            <v-col class="flex-grow-1">
                                 <h4>{{ b.name }}</h4>
                             </v-col>
                         </v-row>
@@ -53,7 +50,7 @@
                     </v-card-subtitle>
                     <v-card-text>
                         <v-row>
-                            <v-col cols="10">
+                            <v-col cols="12" md="10">
                                 <v-chip
                                     small
                                     label
@@ -71,7 +68,7 @@
                                     {{ b.gitrepo }}:{{ b.gitref }}
                                   </v-chip>
                             </v-col>
-                            <v-col cols="2">
+                            <v-col cols="12" md="2">
                                 <v-row class="justify-end">
                                   <v-btn
                                   elevation="2"
@@ -134,9 +131,9 @@ import axios from "axios";
 import { defineComponent } from 'vue'
 import Buildsform from './buildsform.vue'
 import Logs from './logs.vue'
-import { useKuberoStore } from '../../stores/kubero'
+import { dashboardSocket } from '../../socket.io'
 
-const socket = useKuberoStore().kubero.socket as any;
+const socket = dashboardSocket();
 
 type Build = {
   creationTimestamp: string

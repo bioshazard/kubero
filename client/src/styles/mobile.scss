@@ -1,0 +1,85 @@
+// Vuetify's smAndDown layout uses a temporary navigation drawer.
+@media (max-width: 959.98px) {
+  .v-main {
+    min-width: 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+
+  .v-main :is(.v-col, [class*="v-col-"], .v-sheet, .v-tabs, .v-window, .v-input),
+  .v-dialog .v-card { min-width: 0; }
+
+  .v-main :is(h1, h2, h3, p, td, th, .v-alert__content, .v-timeline-item__body),
+  .v-dialog :is(.v-card-title, .v-card-text) { overflow-wrap: anywhere; }
+
+  .v-main .v-card-title, .v-dialog .v-card-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  .v-main .v-form h1, .v-main .v-form h2 { font-size: 1.4rem; line-height: 1.35; }
+  .v-main .v-form .v-col-12:empty { display: none; }
+
+  .v-main .v-btn:not(.v-tab), .v-dialog .v-btn {
+    min-height: 44px;
+    max-width: 100%;
+    letter-spacing: .035em;
+    text-transform: none;
+  }
+
+  :is(.v-main, .v-dialog) .v-btn:not(.v-btn--icon, .v-tab) {
+    height: auto;
+    padding-block: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  :is(.v-main, .v-dialog) .v-btn--icon { min-width: 44px; }
+  :is(.v-main, .v-dialog) .v-card-actions { flex-wrap: wrap; }
+  :is(.v-main, .v-dialog) .v-tab { letter-spacing: .025em; text-transform: none; }
+  :is(.v-main, .v-dialog) .v-label { white-space: normal; }
+  :is(.v-main, .v-dialog) .v-field__input { font-size: 16px; }
+  .v-main .v-chip { max-width: 100%; white-space: normal; height: auto; min-height: 26px; padding-block: 4px; }
+  .v-main .v-chip__content { min-width: 0; overflow-wrap: anywhere; }
+  .v-main .v-chip__content .v-icon { flex-shrink: 0; }
+  .v-dialog > .v-overlay__content {
+    margin: 12px;
+    width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
+    max-height: calc(100dvh - 32px);
+  }
+  .v-dialog .v-card .v-card-text { padding: 16px; }
+  .v-dialog .v-card-actions { padding: 12px; gap: 8px; }
+  .v-dialog .v-card-actions > .v-btn { margin-inline-start: 0; }
+
+  .v-main .v-table__wrapper { max-width: 100%; }
+  .v-main .v-table .v-table__wrapper > table > :is(tbody, thead) > tr > :is(td, th) {
+    padding-inline: 8px;
+    line-height: 1.4;
+  }
+  .v-main .v-table .v-table__wrapper > table > tbody > tr > td { padding-block: 8px; }
+  .v-data-table__td-value { min-width: 0; overflow-wrap: anywhere; }
+  .v-data-table-footer { justify-content: center; padding: 8px 0; }
+  .v-data-table-footer__items-per-page { margin-inline-end: 0; }
+  .v-data-table-footer__info { margin-inline: 8px; }
+  .v-main .v-table__wrapper td .v-btn { margin: 0 !important; }
+  .v-main .v-table__wrapper td .v-btn:has(.v-icon:only-child) { min-width: 44px; }
+}
+
+@media (max-width: 599.98px) {
+  .v-main .account-tabs .v-tab.v-btn {
+    min-width: 0;
+    padding-inline: 4px;
+    flex: 1 0 auto;
+  }
+  .v-main .v-dialog .v-btn, .v-main .v-card .v-btn--icon { flex-shrink: 0; }
+  .v-main .v-container .v-container { padding-inline: 0; }
+  .v-main .v-expansion-panel-title { padding: 14px 12px; }
+  .v-main .v-expansion-panel-text__wrapper { padding: 8px 12px 16px; }
+  .v-main .v-stepper-header { flex-wrap: wrap; justify-content: space-around; }
+  .v-main .v-stepper-header .v-stepper-item { padding: 12px 4px; flex-direction: column; gap: 4px; font-size: .8rem; }
+  .v-main .v-stepper-header .v-avatar { margin: 0; }
+  .v-main .v-stepper-header .v-divider { display: none; }
+  .v-main .v-stepper-window { margin: 12px; }
+}

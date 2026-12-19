@@ -17,6 +17,9 @@ import { createVuetify } from 'vuetify'
 
 // https://vuetifyjs.com/en/introduction/why-vuetify/#feature-guides
 export default createVuetify({
+  defaults: {
+    VDataTable: { mobileBreakpoint: 'sm' },
+  },
   locale: {
     adapter: createVueI18nAdapter({ i18n, useI18n }),
   },
@@ -31,11 +34,11 @@ export default createVuetify({
           cardBackground: '#212121',
           "on-cardBackground": '#CCC',
           navBG: '#262626',
-          kubero: '#684888',
+          kubero: '#c6a0ed',
           "on-surface-variant": "#1B1B1B",
           
           accent: '#8c9eff',
-          error: '#b71c1c',
+          error: '#ff928f',
 
           focusbg: '#393939',
         },

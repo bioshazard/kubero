@@ -1,10 +1,7 @@
 <template>
     <v-container>
-        <v-row class="justify-space-between mb-2">
-            <v-col cols="10" sm="10" md="10" lg="10" xl="10">
-                <!--<h1>Vulnerabilities in {{ app }}</h1>-->
-            </v-col>
-            <v-col>
+        <v-row class="justify-end mb-2">
+            <v-col cols="auto">
                 <v-btn
                     block
                     @click="startVulnScan()"
@@ -28,7 +25,7 @@
         <v-layout class="flex-column">
 
                 <v-row v-if="renderVulnerabilities">
-                    <v-col cols="6" sm="6" md="6" lg="9" xl="9" v-if="renderVulnerabilities" >
+                    <v-col cols="12" md="6" lg="9" xl="9" v-if="renderVulnerabilities" >
                         <v-card elevation="2" outlined color="cardBackground">
                             <v-card-title>
                                 <h3 class="headline mb-0">Metadata</h3>
@@ -97,7 +94,7 @@
                             </v-card-text>
                         </v-card>
                     </v-col>
-                    <v-col cols="6" sm="6" md="6" lg="3" xl="3" v-if="renderVulnerabilities" >
+                    <v-col cols="12" md="6" lg="3" xl="3" v-if="renderVulnerabilities" >
                         <v-card elevation="2" outlined color="cardBackground">
                             <v-card-title>
                                 <h3 class="headline mb-0">{{ $t('app.vulnerabilities.summary') }}</h3>

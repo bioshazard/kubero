@@ -10,7 +10,7 @@
     <v-container>
       <Breadcrumbs :items="breadcrumbItems"></Breadcrumbs>
       <v-row>
-        <v-col cols="12" md="1" class="hidden-xs-and-down">
+        <v-col cols="12" md="1" class="d-none d-md-block">
           <v-img
             :src="
               deploymentstrategy == 'git'
@@ -22,7 +22,7 @@
             class="mr-2"
           ></v-img>
         </v-col>
-        <v-col cols="12" sm="11" md="11" lg="11" xl="11">
+        <v-col cols="12" md="11" lg="11" xl="11">
           <h1 v-if="app == 'new'">
             {{ $t("app.form.createNewApp", { pipeline: pipeline }) }}
           </h1>
@@ -81,7 +81,7 @@
         :key="index"
         :style="index > 0 ? 'margin-top: -20px;' : ''"
       >
-        <v-col cols="9" md="6">
+        <v-col cols="12" sm="8" md="6" class="pb-0">
           <v-text-field
             v-model="host.host"
             :rules="domainRules"
@@ -90,21 +90,21 @@
             required
           ></v-text-field>
         </v-col>
-        <v-col cols="2" md="2" pullright>
+        <v-col cols="8" sm="2" class="pt-0 pt-sm-3">
           <v-switch
             v-model="sslIndex[index]"
-            label="SSL"
+            label="SSL" hide-details
             density="compact"
             color="primary"
           ></v-switch>
         </v-col>
-        <v-col cols="1" md="1">
+        <v-col cols="4" sm="2" md="1" class="text-end">
           <v-btn
             v-if="index > 0"
             elevation="2"
             icon
             size="small"
-            @click="removeDomainLine(index)"
+            aria-label="Remove domain" @click="removeDomainLine(index)"
           >
             <v-icon dark> mdi-minus </v-icon>
           </v-btn>
@@ -113,10 +113,10 @@
       <v-row>
         <v-col
           cols="12"
-          style="margin-top: -20px; padding-top: -0px; padding-bottom: 40px"
+          class="pt-0 pb-5"
         >
-          <v-btn elevation="2" icon size="small" @click="addDomainLine()">
-            <v-icon dark> mdi-plus </v-icon>
+          <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="addDomainLine()">
+            {{ $t('app.form.domain') }}
           </v-btn>
         </v-col>
       </v-row>
@@ -1399,7 +1399,7 @@ export default defineComponent({
       loading: false,
       breadcrumbItems: [
         {
-          title: "dashboard.pipelines",
+          title: "Dashboard.Pipelines",
           disabled: false,
           to: { name: "Pipelines", params: {} },
         },
@@ -2125,7 +2125,7 @@ export default defineComponent({
               command = response.data.spec.image.command.join(" ");
             }
 
-            this.security = response.data.spec.image.run.securityContext || {};
+            this.security = response.data.spec.image.run?.securityContext || {};
 
             this.deploymentstrategy = response.data.spec.deploymentstrategy;
             this.buildstrategy = response.data.spec.buildstrategy || "plain";

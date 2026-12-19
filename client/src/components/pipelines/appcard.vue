@@ -1,7 +1,7 @@
 <template>
 <v-card
     :loading="loadingState"
-    class="mt-5 mx-1"
+    class="mt-3 app-card"
     outlined
     elevation="2"
     color="cardBackground"
@@ -29,7 +29,7 @@
     <v-card-text>
         <v-row
             v-if="app.deploymentstrategy != 'docker'"
-            class="mx-0 my-1"
+            class="mx-0 my-1 source"
         >
             <v-icon start style="vertical-align:baseline" color="kubero">mdi-git</v-icon>
             <div class="grey--text text-subtitle-1">
@@ -38,7 +38,7 @@
         </v-row>
         <v-row
             v-if="app.deploymentstrategy == 'docker'"
-            class="mx-0 my-1"
+            class="mx-0 my-1 source"
         >
             <v-icon start x-small color="kubero">mdi-docker</v-icon>
             <div class="grey--text text-subtitle-1">
@@ -54,17 +54,17 @@
             {{ app.staticRelease.state === 'published' ? '' : app.staticRelease.requested.slice(0, 10) }}
           </v-chip>
         </div>
-        <div v-if="app.staticRelease && authStore.hasPermission('app:write')" class="mb-2">
+        <div v-if="app.staticRelease && authStore.hasPermission('app:write')" class="mb-2 d-flex flex-wrap ga-1">
           <v-btn v-if="app.staticRelease.state === 'failed'" variant="tonal" @click="release('retry')">Retry build</v-btn>
           <v-btn v-if="app.staticRelease.previous && app.staticRelease.state !== 'building'"
             variant="text" @click="release('rollback')">Rollback to {{ app.staticRelease.previous.slice(0, 8) }}</v-btn>
         </div>
-        <v-chip label class="mr-1" v-if="app.deploymentstrategy != 'docker'"><span v-if="autodeploy">Autodeploy | </span>{{ app.branch }}</v-chip>
+        <v-chip label class="mr-1" v-if="app.deploymentstrategy != 'docker'">{{ app.autodeploy ? 'Autodeploy · ' : '' }}{{ app.branch }}</v-chip>
         <v-chip label class="mr-1" v-if="app.deploymentstrategy != 'docker' && app.commithash">{{ app.commithash }}</v-chip>
 
     </v-card-text>
 
-    <table style="width: 100%;" v-if="vulnSummary.unknown != undefined">
+    <table style="width: 100%;" class="vuln-table" v-if="vulnSummary?.unknown != undefined">
       <tbody>
         <tr>
           <td title="UNKNOWN" class="vuln-summary severity-unknown">{{ vulnSummary.unknown }}<br>UNKNOWN</td>
@@ -120,7 +120,8 @@
     <v-card-actions class="app-actions">
         <v-btn
             title="Restart App"
-            color="deep-purple lighten-2"
+            aria-label="Restart App"
+            color="kubero"
             variant="text"
             :disabled="!authStore.hasPermission('reboot:ok')"
             @click="restartApp()"
@@ -129,7 +130,8 @@
         </v-btn>
         <v-btn
             title="Details"
-            color="deep-purple lighten-2"
+            aria-label="Details"
+            color="kubero"
             variant="text"
             :disabled="!authStore.hasPermission('app:read') && !authStore.hasPermission('app:write')"
             :to="{ name: 'App Dashboard', params: { pipeline: pipeline, phase: phase, app: app.name }}"
@@ -138,7 +140,8 @@
         </v-btn>
         <v-btn
             title="Edit"
-            color="deep-purple lighten-2"
+            aria-label="Edit"
+            color="kubero"
             variant="text"
             :disabled="!authStore.hasPermission('app:write')"
             :to="{ name: 'App Form', params: { pipeline: pipeline, phase: phase, app: app.name }}"
@@ -147,8 +150,9 @@
         </v-btn>
         <v-btn
             title="Open App"
+            aria-label="Open App"
             v-if="app.ingress?.hosts?.[0]?.host"
-            color="deep-purple lighten-2"
+            color="kubero"
             variant="text"
             :href="'//'+app.ingress?.hosts[0].host" target="_blank"
         >
@@ -157,12 +161,13 @@
         <v-spacer></v-spacer>
         <v-btn
             title="Delete App"
+            aria-label="Delete App"
             depressed
-            color="deep-purple lighten-2"
+            color="kubero"
             :disabled="!authStore.hasPermission('app:write')"
             @click="deleteApp()"
         >
-            <v-icon>mdi-delete</v-icon>
+            <v-icon>mdi-delete-outline</v-icon>
         </v-btn>
     </v-card-actions>
 </v-card>
@@ -358,7 +363,7 @@ export default defineComponent({
     line-height: 1.5;
     letter-spacing: 0.00938em;
     text-transform: uppercase;
-    color: rgba(0, 0, 0, 0.54);
+    color: rgba(0, 0, 0, 0.76);
 
     width: 16%;
     text-align: center;
@@ -397,13 +402,21 @@ export default defineComponent({
 </style>
 
 <style scoped>
+.app-card { container-type: inline-size; }
 .text-subtitle-1 {
   overflow-wrap: anywhere;
 }
 .app-actions {
   flex-wrap: wrap;
 }
-@media (max-width: 600px) {
+@container (max-width: 490px) {
+  .v-card-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+  .source { flex-wrap: nowrap; align-items: baseline; }
+  .source .text-subtitle-1 { font-size: .875rem !important; line-height: 1.5; }
+  .vuln-table td { width: auto; padding-block: 4px; }
+  .vuln-table tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  .app-actions { gap: 2px; justify-content: space-between; }
+  .app-actions .v-btn :deep(.v-icon) { font-size: 21px; }
   .app-actions .v-btn {
     min-width: 44px;
     min-height: 44px;

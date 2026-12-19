@@ -23,7 +23,7 @@
 <script lang="ts">
 import axios from "axios";
 import { ref, reactive, defineComponent } from 'vue'
-import { useKuberoStore } from '../../stores/kubero'
+import { dashboardSocket } from '../../socket.io'
 
 type LogLine = {
     app: string;
@@ -38,7 +38,7 @@ type LogLine = {
     color: string;
 }
 
-const socket = useKuberoStore().kubero.socket as any;
+const socket = dashboardSocket();
 const loglines = ref([] as LogLine[]);
 
 socket.on('log', (data: LogLine) => {
@@ -192,6 +192,7 @@ a:link { text-decoration: none;}
 .console {
     flex: 1;
     overflow-x: auto;
+    overflow-wrap: anywhere;
     overflow-y: auto;
     background-color: #333;
     color: #c0c0c0;

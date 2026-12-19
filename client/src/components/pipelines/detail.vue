@@ -1,60 +1,35 @@
 <template>
     <div>
-    <v-container>
-        <Breadcrumbs :items="breadcrumbItems"></Breadcrumbs>
-        <v-spacer />
-        <v-col class="text-right pt-0 pr-0">
+        <v-container class="pipeline-toolbar">
+            <Breadcrumbs :items="breadcrumbItems" />
             <v-btn
-            elevation="2"
-            color="primary"
-            :disabled="!authStore.hasPermission('pipeline:write')"
-            :to="{ name: 'Pipeline Form', params: { pipeline: pipeline }}"
+                color="primary"
+                :disabled="!authStore.hasPermission('pipeline:write')"
+                :to="{ name: 'Pipeline Form', params: { pipeline } }"
             >{{ $t('pipeline.buttons.edit') }}</v-btn>
-        </v-col>
-    </v-container>
-    <v-container :fluid="true">
-        <!--<h1>{{ pipeline }}</h1>-->
-        <v-layout>
-                <v-row>
-                    <v-col v-for="phase in activePhases" :key="phase.name">
-                        <h4 class="text-uppercase ml-1">{{ $t(`pipeline.phases.${phase.name}`) }}</h4>
-                        <v-chip
-                            class="ma-1"
-                            label
-                            size="small"
-                            >
-                            <v-icon icon="mdi-kubernetes" start></v-icon>
-                            {{phase.context}}
-                        </v-chip>
-
-
-                        <Appcard v-for="app in phase.apps" :key="app.name"
-                            :pipeline="pipeline"
-                            :phase="phase.name"
-                            :app="app" />
-
-                        <span v-if="phase.name == 'review'">
-                            <PRcard v-for="pr in pullrequests" :key="pr.number"
-                                :pipeline="pipeline"
-                                :pullrequest="pr" />
-                        </span>
-                        <div>
-                            <v-btn
-                            elevation="2"
-                            icon="mdi-plus"
-                            :to="{ name: 'App Form', params: { phase: phase.name, pipeline: pipeline, app: 'new'}}"
-                            class="mt-5 navBG"
-                            color="secondary"
-                            size="small"
-                            style="margin-bottom: 5px;"
-                            >
-                            </v-btn>
-                        </div>
-                    </v-col>
-
-                </v-row>
-        </v-layout>
-    </v-container>
+        </v-container>
+        <v-container fluid>
+            <v-row>
+                <v-col v-for="phase in activePhases" :key="phase.name" class="phase" cols="12"
+                       :sm="activePhases.length > 1 ? 6 : 12"
+                       :lg="activePhases.length > 3 ? 3 : activePhases.length === 3 ? 4 : 6">
+                    <h4 class="text-uppercase ml-1">
+                        {{ $te('pipeline.phases.' + phase.name) ? $t('pipeline.phases.' + phase.name) : phase.name }}
+                    </h4>
+                    <v-chip class="ma-1" label size="small" prepend-icon="mdi-kubernetes">{{ phase.context }}</v-chip>
+                    <Appcard v-for="app in phase.apps" :key="app.name"
+                             :pipeline="pipeline" :phase="phase.name" :app="app" />
+                    <template v-if="phase.name === 'review'">
+                        <PRcard v-for="pr in pullrequests" :key="pr.number" :pipeline="pipeline" :pullrequest="pr" />
+                    </template>
+                    <v-btn class="mt-4 add-app" variant="tonal" prepend-icon="mdi-plus" color="primary"
+                           :disabled="!authStore.hasPermission('app:write')"
+                           :to="{ name: 'App Form', params: { phase: phase.name, pipeline, app: 'new' } }">
+                        {{ $t('app.form.createNewApp', { pipeline }) }}
+                    </v-btn>
+                </v-col>
+            </v-row>
+        </v-container>
     </div>
 </template>
 
@@ -63,7 +38,7 @@ import axios from "axios";
 import Appcard from "./appcard.vue";
 import PRcard from "./prcard.vue";
 import Breadcrumbs from "../breadcrumbs.vue";
-import { useKuberoStore } from '../../stores/kubero'
+import { dashboardSocket } from '../../socket.io'
 import { useAuthStore } from '../../stores/auth'
 const authStore = useAuthStore();
 
@@ -95,7 +70,7 @@ type Pullrequest = {
     created_at: string,
     updated_at: string,
 }
-const socket = useKuberoStore().kubero.socket as any;
+const socket = dashboardSocket();
 
 const phases = ref([] as Array<Phase>);
 const reviewapps = ref(false);
@@ -157,21 +132,6 @@ async function loadPullrequests() {
     });
 }
 
-socket.on('deleteApp', async (instances: Array<App>) => {
-    //console.log("deleteApp", instances);
-    // sleep 1 second to give the app time to start
-    await new Promise(r => setTimeout(r, 1000));
-    loadPipeline();
-});
-
-socket.on('updatedApps', async (instances: Array<App>) => {
-    console.log("updatedApps", instances);
-    // sleep 1 second to give the app time to start
-    await new Promise(r => setTimeout(r, 1000));
-    loadPipeline();
-});
-
-
 export default defineComponent({
     setup(props) {
         pipeline.value = props.pipeline;
@@ -186,10 +146,13 @@ export default defineComponent({
     },
     mounted() {
         loadPipeline();
+        socket.on('deleteApp', this.scheduleRefresh);
+        socket.on('updatedApps', this.scheduleRefresh);
     },
     unmounted() {
-        socket.off('deleteApp');
-        socket.off('updatedApps');
+        clearTimeout(this.refreshTimer);
+        socket.off('deleteApp', this.scheduleRefresh);
+        socket.off('updatedApps', this.scheduleRefresh);
 
         // empty the phases array
         phases.value = [] as Array<Phase>;
@@ -202,6 +165,7 @@ export default defineComponent({
       },
     },
     data () {return {
+        refreshTimer: 0,
         breadcrumbItems: [
             {
                 title: 'Dashboard.Pipelines',
@@ -242,8 +206,24 @@ export default defineComponent({
     },
     
     methods: {
+        scheduleRefresh() {
+            clearTimeout(this.refreshTimer);
+            this.refreshTimer = window.setTimeout(loadPipeline, 1000);
+        },
         loadPipeline,
         loadPullrequests,
     },
 })
 </script>
+<style scoped>
+.pipeline-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pipeline-toolbar .crumbs { margin: 0; }
+.phase { min-width: 0; }
+.add-app { display: flex; max-width: 100%; }
+@media (max-width: 599.98px) {
+  .pipeline-toolbar { padding-bottom: 0; }
+  .pipeline-toolbar > .v-btn { margin-inline-start: auto; }
+  .phase h4 { display: inline-block; font-size: .9rem; margin-inline-end: 6px; }
+  .add-app { width: 100%; }
+}
+</style>

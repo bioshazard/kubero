@@ -1,5 +1,5 @@
 <template>
-    <v-container>
+    <v-container class="app-stats">
         <v-row>
             <v-sheet
                 width="100%"
@@ -81,7 +81,7 @@
                         <v-col cols="6" class="text-right"><v-progress-linear :value="metric.memory.percentage" color="#8560A9" class="float-left" ></v-progress-linear></v-col>
                     </v-row>
                 </div>
-                <div class="px-3" v-if="metricsDisplay == 'table'">
+                <div class="px-3 pod-usage" v-if="metricsDisplay == 'table'">
                     <v-row>
                         <v-col cols="8" class="pb-0 text-left text-caption font-weight-light">Pod</v-col>
                         <v-col cols="1" class="pb-0 text-left text-caption font-weight-light">CPU</v-col>
@@ -89,7 +89,7 @@
                         <v-col cols="2" class="pb-0 text-right text-caption font-weight-light">Uptime</v-col>
                     </v-row>
                     <v-row v-for="metric in metrics" :key="metric.name" id="metrics">
-                        <v-col cols="8" class="py-0 text-left text-body-2 overflow-x-hidden"><nobr>{{metric.name}}</nobr></v-col>
+                        <v-col cols="8" class="py-0 text-left text-body-2 pod-name">{{ metric.name }}</v-col>
                         <v-col cols="1" class="py-0 text-left text-body-2">{{metric.cpu.usage}}{{metric.cpu.unit}}</v-col>
                         <v-col cols="1" class="py-0 text-right text-body-2">{{metric.memory.usage}}{{metric.memory.unit}}</v-col>
                         <v-col cols="2" class="py-0 text-right text-body-2">{{metric.uptime.formatted}}</v-col>
@@ -528,5 +528,16 @@ export default defineComponent({
 }
 .theme--dark#metrics:nth-child(odd) {
   background-color: rgba(133, 96, 169, .2);
+}
+</style>
+<style scoped>
+@media (max-width: 599.98px) {
+  .app-stats > .v-row { margin-inline: 0; }
+  .app-stats h1 { font-size: 1.55rem; }
+  .app-stats tr > th:first-child { width: 38%; }
+  .pod-usage .v-row { display: grid; grid-template-columns: minmax(0, 1fr) 18% 23% 20%; gap: 8px; }
+  .pod-usage .v-row > div { max-width: none; padding-inline: 2px; overflow-wrap: anywhere; }
+  .pod-usage .pod-name { grid-column: 1 / -1; }
+  .pod-usage .pod-name + div { grid-column: 2; }
 }
 </style>

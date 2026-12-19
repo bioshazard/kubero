@@ -6,6 +6,7 @@
         <v-col
           cols="12"
           md="1"
+          class="d-none d-md-block"
         >
           <v-img
             :src="(gitops == true) ? '/img/icons/hexagon3.svg' : '/img/icons/hexagon3-empty-bold-tp.svg'"
@@ -14,7 +15,7 @@
             class="mr-2"
           ></v-img>
         </v-col>
-        <v-col cols="12" sm="11" md="11" lg="11" xl="11">
+        <v-col cols="12" md="11" lg="11" xl="11">
 
             <h2 v-if="pipeline=='new'">
                 Create a new Pipeline
@@ -94,7 +95,7 @@
               cols="12"
               md="8"
             >
-            <v-tabs v-model="repotab" stacked centered @click="loadRepository">
+            <v-tabs v-model="repotab" stacked show-arrows="mobile" @click="loadRepository">
                 <v-tab value="github" :disabled="repositoriesList.github == false"><v-icon class="mb-2 kubero">mdi-github</v-icon>Github</v-tab>
                 <v-tab value="gitea" :disabled="repositoriesList.gitea == false"><v-icon class="mb-2 gitea"></v-icon>Gitea</v-tab>
                 <v-tab value="gitlab" :disabled="repositoriesList.gitlab == false"><v-icon class="mb-2">mdi-gitlab</v-icon>Gitlab</v-tab>

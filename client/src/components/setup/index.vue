@@ -1,12 +1,12 @@
 <template>
-  <v-row
+  <v-row no-gutters
       align="center"
       justify="space-around"
   >
         <v-stepper 
           v-model="step"
           elevation="10"
-          class="ma-10"
+          class="ma-2 ma-sm-10" max-width="calc(100% - 16px)"
           width="800px">
 
 

@@ -1,9 +1,32 @@
 <template>
+  <v-app-bar v-if="compact" height="56" color="navBG" flat border="b">
+    <v-app-bar-nav-icon
+      aria-controls="dashboard-nav"
+      :aria-label="drawer ? 'Close navigation' : 'Open navigation'"
+      :aria-expanded="drawer"
+      :icon="drawer ? 'mdi-close' : 'mdi-menu'"
+      @click="drawer = !drawer"
+    />
+    <router-link class="brand" to="/">
+      <img src="/img/icons/hexagon3.svg" alt="" width="26" height="26">
+      Kubero
+    </router-link>
+    <v-spacer />
+    <v-btn icon to="/profile" :aria-label="userName || 'Profile'">
+      <v-avatar size="32" :image="userAvatar || '/img/icons/avatar.svg'" />
+    </v-btn>
+  </v-app-bar>
   <v-navigation-drawer
+      id="dashboard-nav"
+      v-model="drawer"
       color="navBG"
-      expand-on-hover
-      permanent
-      :rail="rail"
+      :expand-on-hover="!compact"
+      :permanent="!compact"
+      :temporary="compact"
+      :rail="!compact && rail"
+      :width="compact ? Math.min(304, width - 48) : 256"
+      @click="closeOnLink"
+      @keydown.esc="drawer = !compact"
   >
     <v-list class="profile-dark-bg">
       <v-list-item
@@ -20,18 +43,18 @@
         <template #subtitle>
           {{ userEmail }}
         </template>
-        <template v-slot:append>
+        <template v-if="!compact" v-slot:append>
           <v-btn
             v-if="rail"
             icon="mdi-chevron-right"
             variant="text"
-            @click="rail = false"
+            @click.stop.prevent="rail = false"
           ></v-btn>
           <v-btn
             v-else
             icon="mdi-chevron-left"
             variant="text"
-            @click="rail = true"
+            @click.stop.prevent="rail = true"
           ></v-btn>
         </template>
       </v-list-item>
@@ -92,28 +115,25 @@
               link to="/runpacks" 
               v-if="kubero.isAuthenticated && !kubero.adminDisabled"
               prepend-icon="mdi-cube-outline"
-              style="transform: scale(0.9);"
               :title="$t('navigation.runpacks')">
           </v-list-item>
           <v-list-item 
               link to="/podsizes" 
               v-if="kubero.isAuthenticated && !kubero.adminDisabled"
               prepend-icon="mdi-arrow-expand-vertical"
-              style="transform: scale(0.9);"
               :title="$t('navigation.podSizes')">
           </v-list-item>
           <v-list-item 
               link to="/notifications" 
               v-if="kubero.isAuthenticated && !kubero.adminDisabled"
               prepend-icon="mdi-email-fast-outline"
-              style="transform: scale(0.9);"
               :title="$t('navigation.notifications')">
           </v-list-item>
         </v-list-group>
     </v-list>
 
 
-    <template v-slot:append>
+    <div class="nav-extras">
         <v-divider></v-divider>
         <v-list nav dense class="profile-dark-bg">
             <v-list-item 
@@ -176,13 +196,12 @@
             >
             </v-list-item>
         </v-list>
-    </template>
+    </div>
     <v-dialog
       v-model="debugDialog"
-      width="auto"
+      max-width="540"
     >
       <v-card
-        min-width="400"
         prepend-icon="mdi-information-outline"
         title="Version and Features"
       >
@@ -262,8 +281,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue'
-import { useTheme } from 'vuetify'
+import { ref, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTheme, useDisplay } from 'vuetify'
 import axios from 'axios'
 const theme = useTheme()
 const sourceUrl = import.meta.env.VITE_SOURCE_URL || 'https://github.com/kubero-dev/kubero'
@@ -272,6 +292,17 @@ const userAvatar = ref<string>('')
 const userName = ref<string>('')
 const userEmail = ref<string>('')
 const rail = ref(true)
+const { smAndDown: compact, width } = useDisplay()
+const drawer = ref(!compact.value)
+const route = useRoute()
+watch(compact, small => { drawer.value = !small })
+watch(() => route.fullPath, () => { if (compact.value) drawer.value = false })
+
+function closeOnLink(event: MouseEvent) {
+  if (compact.value && event.target instanceof Element && event.target.closest('a[href]')) {
+    drawer.value = false
+  }
+}
 
 async function loadUserProfile() {
   try {
@@ -342,6 +373,29 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px;
+  min-height: 44px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: inherit;
+}
+#dashboard-nav :deep(.v-navigation-drawer__content) {
+  display: flex;
+  flex-direction: column;
+}
+#dashboard-nav :deep(.v-list) { flex-shrink: 0; }
+.nav-extras {
+  margin-top: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 959.98px) {
+  #dashboard-nav :deep(.v-list-item) { min-height: 46px; }
+}
+
 
 img.image-icon {
     width: 23px; 

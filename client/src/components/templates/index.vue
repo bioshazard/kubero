@@ -2,10 +2,10 @@
     <v-container>
 
         <v-row class="justify-space-between">
-            <v-col cols="6" sm="12" md="12" lg="6" xl="6">
+            <v-col class="d-none d-lg-block" lg="6">
                 <!--<h1>Templates</h1>-->
             </v-col>
-            <v-col cols="3" sm="6" md="3">
+            <v-col cols="12" sm="6" lg="3">
                 <v-text-field 
                     :label="$t('templates.search')"
                     prepend-inner-icon="mdi-magnify"
@@ -15,7 +15,7 @@
                     density="comfortable"
                 ></v-text-field>
             </v-col>
-            <v-col cols="3" sm="6" md="3">
+            <v-col cols="12" sm="6" lg="3">
                 <v-select
                     :label="$t('templates.category')"
                     prepend-inner-icon="mdi-tag"
@@ -23,7 +23,7 @@
                     color="secondary"
                     density="comfortable"
                     @update:modelValue="filterByCategory"
-                    :v-model="selectedCategory"
+                    v-model="selectedCategory"
                 ></v-select>
             </v-col>
         </v-row>
@@ -284,10 +284,7 @@ export default defineComponent({
             { title: 'All', value: 'All' },
         ],
         search: '',
-        selectedCategory: {
-            title: 'All',
-            value: 'All',
-        },
+        selectedCategory: 'All',
     }),
     components: {
     },
@@ -335,6 +332,7 @@ export default defineComponent({
             });
         },
         filterByCategory(selectedCategory: string) {
+            this.selectedCategory = selectedCategory;
             
             if (selectedCategory === 'All') {
                 this.showedTemplates.services = this.templatesList.services;

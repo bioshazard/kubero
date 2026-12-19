@@ -54,7 +54,7 @@
         </v-row>
         <v-row>
           <!--
-            <v-col cols="6" sm="6" md="6">
+            <v-col cols="12" sm="6" md="6">
                 CPU usage
                 <VueApexCharts type="line" height="180" :options="cpuOptions" :series="cpuData"></VueApexCharts>
             </v-col>

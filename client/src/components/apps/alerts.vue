@@ -7,7 +7,7 @@
             :type="rule.alerting ? 'error' : 'success'"
             variant="tonal"
             density="compact"
-            style="transform: scale(0.7); transform-origin: left; margin-bottom: -8px; min-width: 400px;"
+            class="mb-2 text-body-2"
         ></v-alert>
     </div>
 </template>

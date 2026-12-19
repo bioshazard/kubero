@@ -1,11 +1,8 @@
 <template>
     <v-container>
 
-        <v-row class="justify-space-between">
-            <v-col cols="6" sm="6" md="6" lg="6" xl="6">
-                <!--<h1>Add-ons</h1>-->
-            </v-col>
-        </v-row>
+        <h2 class="mb-4">{{ $t('navigation.addOns') }}</h2>
+        <v-alert v-if="loaded && !addons.length" type="info" variant="tonal">No add-ons installed.</v-alert>
         <v-row>
             <v-col cols="12" sm="12" md="4"
             v-for="addon in addons" :key="addon.kind">
@@ -142,6 +139,7 @@ export default defineComponent({
     },
     data: () => ({
         addons: [] as Addon[],
+        loaded: false,
         dialog: false,
         clickedAddon: {} as Addon,
     }),
@@ -165,6 +163,7 @@ export default defineComponent({
             axios.get(`/api/addons`)
             .then(response => {
                 self.addons = response.data;
+                self.loaded = true;
             })
             .catch(error => {
                 console.log(error);

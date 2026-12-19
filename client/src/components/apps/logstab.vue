@@ -1,26 +1,14 @@
 <template>
     <v-container>
-        <v-row>
-            <v-col cols="6" sm="6" md="6" lg="6" xl="6">
-                <!--
-                <h1>
-                    Logs for {{ app }}
-                </h1>
-                -->
-            </v-col>
-            <v-col cols="6" sm="6" md="6" lg="6" xl="6" class="d-flex justify-end">
-                <v-btn
-                    class="ma-2"
-                    @click="openInWindow"
-                    color="secondary"
-                    >{{ $t('app.actions.openLogs') }}
-                    <v-icon right dark >mdi-open-in-new</v-icon>
+        <v-row justify="end">
+            <v-col cols="auto">
+                <v-btn @click="openInWindow" color="secondary" append-icon="mdi-open-in-new">
+                    {{ $t('app.actions.openLogs') }}
                 </v-btn>
-                <p></p>
             </v-col>
         </v-row>
         <v-row>
-            <v-col cols="12" sm="12" md="12" style="height: calc(100vh - 400px);">
+            <v-col cols="12" sm="12" md="12" style="height: max(320px, 100dvh - 320px);">
                 <Logs :pipeline=pipeline :phase=phase :app=app :deploymentstrategy=deploymentstrategy :buildstrategy=buildstrategy logType="runlogs" height="600px"/>
             </v-col>
         </v-row>

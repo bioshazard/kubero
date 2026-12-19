@@ -1,18 +1,24 @@
 <template>
-    <v-container>
+    <v-container class="app-detail">
         <Breadcrumbs :items="breadcrumbItems"></Breadcrumbs>
 
-        <v-container class="d-flex justify-space-between align-center mb-2 pt-0">
-            <v-tabs v-model="tab"  class="background">
-                <v-tab class="background">{{ $t('app.nav.overview') }}</v-tab>
-                <v-tab class="background" :disabled="!hasBuilds">{{ $t('app.nav.builds') }}</v-tab>
-                <v-tab class="background">{{ $t('app.nav.metrics') }}</v-tab>
-                <v-tab class="background" :disabled="!authStore.hasPermission('logs:ok')">{{ $t('app.nav.logs') }}</v-tab>
-                <v-tab class="background">{{ $t('app.nav.events') }}</v-tab>
-                <v-tab class="background" :disabled="!authStore.hasPermission('security:read') && !authStore.hasPermission('security:write')">{{ $t('app.nav.vulnerabilities') }}</v-tab>
-                <v-spacer  class="background"></v-spacer>
+        <v-container class="detail-tools">
+            <v-menu v-if="$vuetify.display.smAndDown">
+                <template #activator="{ props }">
+                    <v-btn v-bind="props" class="section-picker" variant="tonal" append-icon="mdi-chevron-down">
+                        {{ sections[tab].title }}
+                    </v-btn>
+                </template>
+                <v-list>
+                    <v-list-item v-for="(section, i) in sections" :key="section.title"
+                        :title="section.title" :disabled="section.disabled" :active="tab === i"
+                        @click="tab = i" />
+                </v-list>
+            </v-menu>
+            <v-tabs v-else v-model="tab" class="background">
+                <v-tab v-for="(section, i) in sections" :key="section.title"
+                       :value="i" :disabled="section.disabled">{{ section.title }}</v-tab>
             </v-tabs>
-
 
             <v-menu offset-y>
             <template v-slot:activator="{ props }">
@@ -67,22 +73,22 @@
         </v-container>
         
         <v-window v-model="tab">
-            <v-window-item transition="false" reverse-transition="false" class="background">
+            <v-window-item :transition="false" :reverse-transition="false" class="background">
                 <Overview :pipeline="pipeline" :phase="phase" :app="app" :appData="appData" :pipelineData="pipelineData"/>
             </v-window-item>
-            <v-window-item transition="false" reverse-transition="false" class="background">
+            <v-window-item :transition="false" :reverse-transition="false" class="background">
                 <Builds :pipeline="pipeline" :phase="phase" :app="app" :appData="appData" :pipelineData="pipelineData"/>
             </v-window-item>
-            <v-window-item transition="false" reverse-transition="false" class="background">
-                <Metrics :pipeline="pipeline" :phase="phase" :app="app" :host="appData.spec.ingress.hosts[0].host"/>
+            <v-window-item :transition="false" :reverse-transition="false" class="background">
+                <Metrics :pipeline="pipeline" :phase="phase" :app="app" :host="appData.spec.ingress?.hosts?.[0]?.host"/>
             </v-window-item>
-            <v-window-item transition="false" reverse-transition="false" class="background">
+            <v-window-item :transition="false" :reverse-transition="false" class="background">
                 <LogsTab :pipeline="pipeline" :phase="phase" :app="app" :deploymentstrategy="appData.spec.deploymentstrategy" :buildstrategy="appData.spec.buildstrategy"/>
             </v-window-item>
-            <v-window-item transition="false" reverse-transition="false" class="background">
+            <v-window-item :transition="false" :reverse-transition="false" class="background">
                 <Events :pipeline="pipeline" :phase="phase" :app="app"/>
             </v-window-item>
-            <v-window-item transition="false" reverse-transition="false" class="background">
+            <v-window-item :transition="false" :reverse-transition="false" class="background">
                 <Vulnerabilities :pipeline="pipeline" :phase="phase" :app="app"/>
             </v-window-item>
         </v-window>
@@ -116,7 +122,7 @@ export default defineComponent({
     data () {
         return {
             loadingState: false,
-            tab: null,
+            tab: 0,
             breadcrumbItems: [
                 {
                     title: 'Dashboard.Pipelines',
@@ -155,6 +161,16 @@ export default defineComponent({
     },
     computed: {
       ...mapState(useKuberoStore, ['kubero']),
+      sections() {
+        return [
+          { title: this.$t('app.nav.overview') },
+          { title: this.$t('app.nav.builds'), disabled: !this.hasBuilds },
+          { title: this.$t('app.nav.metrics') },
+          { title: this.$t('app.nav.logs'), disabled: !authStore.hasPermission('logs:ok') },
+          { title: this.$t('app.nav.events') },
+          { title: this.$t('app.nav.vulnerabilities'), disabled: !authStore.hasPermission('security:read') && !authStore.hasPermission('security:write') },
+        ]
+      },
       hasBuilds() {
         // disable the builds tab if the buildstrategy is plain or external
         return this.appData.spec.deploymentstrategy == 'git' && this.appData.spec.buildstrategy != 'plain' && this.appData.spec.buildstrategy != 'external';
@@ -177,7 +193,7 @@ export default defineComponent({
             });
         },
         ActionOpenApp() {
-            window.open(`https://${this.appData.spec.ingress.hosts[0].host}`, '_blank');
+            window.open(`https://${this.appData.spec.ingress?.hosts?.[0]?.host}`, '_blank');
         },
         ActionEditApp() {
             this.$router.push(`/pipeline/${this.pipeline}/${this.phase}/apps/${this.app}`);
@@ -285,4 +301,13 @@ export default defineComponent({
 canvas {
         transition: none !important;
     }
+</style>
+<style scoped>
+.detail-tools { padding: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.detail-tools .v-tabs { min-width: 0; }
+@media (max-width: 959.98px) {
+  .detail-tools { padding-bottom: 8px; }
+  .section-picker { flex: 1; min-width: 0; justify-content: space-between; }
+  .app-detail :deep(.v-window-item > .v-container) { padding-inline: 0; }
+}
 </style>

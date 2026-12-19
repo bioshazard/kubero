@@ -1,11 +1,11 @@
 <template>
-    <div style="height: 95%;">
-        <v-row justify="space-around" class="console-bar">
+    <div class="terminal-view">
+        <v-row no-gutters align="center" class="console-bar">
             <v-col cols="12" sm="5" md="5" lg="5">
                 <v-select
                     v-model="pod"
                     label="Pod"
-                    class="pa-1 ml-3"
+                    class="pa-1" hide-details
                     :items=pods
                     item-title="name"
                     return-object
@@ -16,21 +16,21 @@
                 <v-select
                     v-model="container"
                     label="Container"
-                    class="pa-1"
+                    class="pa-1" hide-details
                     :disabled="connected"
                     :items=pod.containers
                 ></v-select>
             </v-col>
-            <v-col cols="12" sm="2" md="2" lg="2">
+            <v-col cols="6" sm="2">
                 <v-combobox
                     v-model="command"
                     label="Command"
-                    class="pa-1"
+                    class="pa-1" hide-details
                     :disabled="connected"
                     :items="commands"
                 ></v-combobox>
             </v-col>
-            <v-col cols="12" sm="2" md="2" lg="2" class="mt-4">
+            <v-col cols="6" sm="2" class="text-center">
                 <v-btn @click="connect" color="primary" v-if="!connected">Run</v-btn>
                 <v-btn @click="disconnect" color="primary" v-if="connected">Exit</v-btn>
             </v-col>
@@ -49,9 +49,9 @@
 import axios from "axios";
 import { Terminal, ITerminalOptions } from 'xterm';
 import { ref, reactive, defineComponent } from 'vue'
-import { useKuberoStore } from '../../stores/kubero'
+import { dashboardSocket } from '../../socket.io'
 
-const socket = useKuberoStore().kubero.socket as any;
+const socket = dashboardSocket();
 
 type Pod = {
     name: string,
@@ -528,4 +528,8 @@ a:link { text-decoration: none;}
 }
 
 
+</style>
+<style scoped>
+.terminal-view { height: 95%; min-width: 0; }
+#terminal { max-width: 100%; overflow: auto; }
 </style>
