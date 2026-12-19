@@ -38,3 +38,13 @@ yarn --cwd client build
 docker build --platform linux/amd64 --build-arg BUILD_STAGE=prebuilt \
   --build-context assets=./server/dist -t kubero:local .
 ```
+
+## Talos release
+
+A push to `bioshazard/kubero` on `talos-oidc` triggers the
+[Talos dashboard image](.github/workflows/talos-image.yml) workflow. GitHub
+builds and tests the Linux amd64 image directly from this Dockerfile.
+The workflow publishes `ghcr.io/bioshazard/kubero:sha-<full commit>` and
+promotes the current branch tip to `ghcr.io/bioshazard/kubero:latest`.
+Use the digest from the Actions summary to pin a deployment. To retry a
+failed build, rerun that commit's workflow.
