@@ -45,7 +45,20 @@
                 {{ app.image.repository }}:{{ app.image.tag }}
             </div>
         </v-row>
-        <p></p>
+        <div v-if="app.staticRelease" class="my-2 d-flex flex-wrap ga-2">
+          <v-chip v-if="app.image?.tag?.includes('@sha256:')" size="small" prepend-icon="mdi-package-variant">
+            {{ app.image.tag.slice(0, 10) }}
+          </v-chip>
+          <v-chip size="small" :color="app.staticRelease.state === 'failed' ? 'error' : app.staticRelease.state === 'published' ? 'success' : 'info'">
+            {{ app.staticRelease.state }}
+            {{ app.staticRelease.state === 'published' ? '' : app.staticRelease.requested.slice(0, 10) }}
+          </v-chip>
+        </div>
+        <div v-if="app.staticRelease && authStore.hasPermission('app:write')" class="mb-2">
+          <v-btn v-if="app.staticRelease.state === 'failed'" variant="tonal" @click="release('retry')">Retry build</v-btn>
+          <v-btn v-if="app.staticRelease.previous && app.staticRelease.state !== 'building'"
+            variant="text" @click="release('rollback')">Rollback to {{ app.staticRelease.previous.slice(0, 8) }}</v-btn>
+        </div>
         <v-chip label class="mr-1" v-if="app.deploymentstrategy != 'docker'"><span v-if="autodeploy">Autodeploy | </span>{{ app.branch }}</v-chip>
         <v-chip label class="mr-1" v-if="app.deploymentstrategy != 'docker' && app.commithash">{{ app.commithash }}</v-chip>
 
@@ -278,6 +291,18 @@ export default defineComponent({
                 return;
                 }
             });
+        },
+        async release(action: string) {
+          const title = action === 'retry' ? 'Retry this build?' : 'Restore the previous image?';
+          if (!(await Swal.fire({ title, showCancelButton: true, confirmButtonText: 'Confirm' })).isConfirmed) return;
+          try {
+            await axios.post(`/api/repo/static/${this.pipeline}/${this.app.name}/${action}`, {
+              tag: this.app.image.tag, requested: this.app.staticRelease.requested,
+            });
+            window.location.reload();
+          } catch {
+            await Swal.fire('Release unchanged', 'Refresh the page and check the current release.', 'error');
+          }
         },
         async restartApp() {
             axios.get(`/api/apps/${this.pipeline}/${this.phase}/${this.app.name}/restart`)

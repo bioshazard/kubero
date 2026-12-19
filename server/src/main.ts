@@ -23,6 +23,7 @@ async function bootstrap() {
   Logger.log(`Log levels: ${logLevels}`, 'Bootstrap');
 
   const app = await NestFactory.create(AppModule, {
+    rawBody: true,
     logger: new CustomConsoleLogger({
       prefix: 'Kubero',
       logLevels: logLevels as LogLevel[],

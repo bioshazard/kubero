@@ -1,12 +1,15 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { PermissionsGuard } from '../auth/permissions.guard';
+import { Permissions } from '../auth/permissions.decorator';
 import { RepoService } from './repo.service';
 import {
   ApiBearerAuth,
@@ -184,6 +187,17 @@ export class RepoController {
     return this.repoService.disconnectRepo(provider, body.gitrepo);
   }
 
+  @Post('/static/:pipeline/:app/:action')
+  @UseGuards(JwtAuthGuard, PermissionsGuard, ReadonlyGuard)
+  @Permissions('app:write')
+  async release(@Param('pipeline') pipeline: string, @Param('app') app: string,
+                @Param('action') action: string, @Req() req: any,
+                @Body() body: { tag: string; requested: string }) {
+    if (!this.repoService.releases || !process.env.OIDC_USERNAME ||
+        req.user.username !== process.env.OIDC_USERNAME) throw new ForbiddenException();
+    return this.repoService.releases.action(pipeline, app, action, body.tag, body.requested);
+  }
+
   @Post('/webhooks/:provider')
   @ApiOperation({ summary: 'Webhooks endpoint for repository providers' })
   @ApiParam({
@@ -199,7 +213,7 @@ export class RepoController {
     @Req() req: Request,
   ) {
     const ret: string = 'ok';
-    this.repoService.handleWebhook(provider, req.headers, body);
+    await this.repoService.handleWebhook(provider, req.headers, body, (req as Request & { rawBody?: Buffer }).rawBody);
     return ret;
   }
 }

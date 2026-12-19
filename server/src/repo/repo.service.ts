@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { StaticReleases } from './static-release';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { GithubApi } from './git/github';
 import { BitbucketApi } from './git/bitbucket';
 import { GiteaApi } from './git/gitea';
@@ -12,6 +13,11 @@ import { AppsService } from '../apps/apps.service';
 
 @Injectable()
 export class RepoService {
+  readonly releases = StaticReleases.configured();
+
+  onModuleInit() { void this.releases?.tick(); }
+  onModuleDestroy() { this.releases?.stop(); }
+
   private readonly logger = new Logger(RepoService.name);
   private githubApi: GithubApi;
   private giteaApi: GiteaApi;
@@ -255,6 +261,7 @@ export class RepoService {
     //signature: string,
     headers: any,
     body: any,
+    rawBody?: Buffer,
   ) {
     this.logger.debug('handleWebhook: ' + repoProvider);
 
@@ -274,7 +281,8 @@ export class RepoService {
         event = headers['x-gitea-event'];
         delivery = headers['x-gitea-delivery'];
         signature = headers['x-hub-signature-256'];
-        webhook = this.giteaApi.getWebhook(event, delivery, signature, body);
+        webhook = this.giteaApi.getWebhook(event, delivery, signature, body, rawBody);
+        if (!webhook) throw new UnauthorizedException();
         break;
       case 'gogs':
         event = headers['x-gogs-event'];
@@ -300,7 +308,7 @@ export class RepoService {
     if (typeof webhook != 'boolean') {
       switch (webhook.event) {
         case 'push':
-          this.handleWebhookPush(webhook);
+          await this.handleWebhookPush(webhook);
           break;
         case 'pull_request':
           this.handleWebhookPullRequest(webhook);
@@ -346,6 +354,13 @@ export class RepoService {
       } as INotification;
       this.notificationsService.send(m);
 
+      if (this.releases && 'staticRelease' in app) {
+        if (webhook.repoprovider === 'gitea' && webhook.verified &&
+            webhook.body.ref === 'refs/heads/main') {
+          await this.releases.request(app, webhook.body.after);
+        }
+        continue;
+      }
       this.appsService.rebuildApp(app, ['admin']); // return all pipelines to search for the app
     }
   }

@@ -1,0 +1,90 @@
+apiVersion: batch/v1
+kind: Job
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: source-key
+          secret: {secretName: placeholder, defaultMode: 288}
+        - name: registry
+          secret:
+            secretName: static-publisher
+            items: [{key: .dockerconfigjson, path: config.json}]
+        - name: src
+          emptyDir: {sizeLimit: 1Gi}
+        - name: output
+          emptyDir: {sizeLimit: 128Mi}
+      initContainers:
+        - name: fetch
+          image: ghcr.io/kubero-dev/buildpacks/fetch:v1.2@sha256:fccf10e194971d596aad7e82949b90e54e1cf3a88af5dccbe822d98bc787ffdd
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources: &small
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - {name: source-key, mountPath: /keys, readOnly: true}
+            - {name: src, mountPath: /src}
+          command: [sh, -ec]
+          args:
+            - |
+              cp /keys/deploykey /tmp/key
+              chmod 600 /tmp/key
+              export GIT_SSH_COMMAND='ssh -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/keys/known_hosts -i /tmp/key'
+              git clone --single-branch --branch main --depth=1 "$URL" /src/app
+              test "$(git -C /src/app rev-parse HEAD)" = "$REVISION"
+              rm -rf /src/app/.git
+        - name: test-build
+          image: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+          securityContext: *restricted
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "2", memory: 1536Mi}
+          workingDir: /src/app
+          volumeMounts:
+            - {name: src, mountPath: /src}
+            - {name: output, mountPath: /out}
+          command: [sh, -ec]
+          args:
+            - |
+              npm ci --no-audit --no-fund
+              npm test --if-present
+              npm run build
+              test -f dist/index.html
+              cp -R dist /out/srv
+      containers:
+        - name: publish
+          image: gcr.io/go-containerregistry/crane:debug@sha256:dfb14543fc9d2b6231e50af38bb6631f60b21e5f93489c18b1f92f1f23e712b1
+          securityContext: *restricted
+          resources: *small
+          env:
+            - {name: DOCKER_CONFIG, value: /registry}
+            - {name: HOME, value: /tmp}
+            - {name: BASE, value: "caddy@sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424"}
+          volumeMounts:
+            - {name: registry, mountPath: /registry, readOnly: true}
+            - {name: output, mountPath: /out, readOnly: true}
+          command: [/busybox/sh, -ec]
+          args:
+            - |
+              export PATH=/busybox:/:$PATH
+              cd /out
+              test -d srv && test -f srv/index.html
+              find srv \( ! -type d ! -type f -o -name '.wh.*' \) -print >/tmp/invalid
+              test ! -s /tmp/invalid
+              tar cf /tmp/dist.tar srv
+              crane append -b "$BASE" -f /tmp/dist.tar -t "$IMAGE"
+              crane digest "$IMAGE" >/dev/termination-log

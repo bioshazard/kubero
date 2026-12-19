@@ -205,35 +205,21 @@ export class GiteaApi extends Repo {
     delivery: string,
     signature: string,
     body: any,
+    rawBody?: Buffer,
   ): IWebhook | boolean {
-    //https://docs.github.com/en/developers/webhooks-and-events/webhooks/securing-your-webhooks
-    const secret = process.env.KUBERO_WEBHOOK_SECRET as string;
-    const hash =
-      'sha256=' +
-      crypto
-        .createHmac('sha256', secret)
-        .update(JSON.stringify(body, null, '  '))
-        .digest('hex');
-
-    let verified = false;
-    if (hash === signature) {
-      debug.debug('Gitea webhook signature is valid for event: ' + delivery);
-      verified = true;
-    } else {
-      this.logger.log('ERROR: invalid signature for event: ' + delivery);
-      this.logger.log('Hash:      ' + hash);
-      this.logger.log('Signature: ' + signature);
-      verified = false;
-      return false;
-    }
+    const secret = process.env.KUBERO_WEBHOOK_SECRET;
+    if (!secret || !rawBody || !/^sha256=[a-f0-9]{64}$/.test(signature)) return false;
+    const expected = crypto.createHmac('sha256', secret).update(rawBody).digest();
+    const verified = crypto.timingSafeEqual(expected, Buffer.from(signature.slice(7), 'hex'));
+    if (!verified) return false;
 
     let branch: string = 'main';
     let ssh_url: string = '';
     let action;
     if (body.pull_request == undefined) {
       const ref = body.ref;
-      const refs = ref.split('/');
-      branch = refs[refs.length - 1];
+      if (typeof ref !== 'string' || !ref.startsWith('refs/heads/')) return false;
+      branch = ref.slice('refs/heads/'.length);
       ssh_url = body.repository.ssh_url;
     } else if (body.pull_request != undefined) {
       (action = body.action), (branch = body.pull_request.head.ref);

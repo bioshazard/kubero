@@ -343,6 +343,19 @@ export class KubernetesService {
 
     const appl = new KubectlApp(app);
     appl.metadata.resourceVersion = resourceVersion;
+    // The generic editor cannot represent the build contract or private pull secret.
+    if (process.env.KUBERO_STATIC_PIPELINES?.split(',').includes(app.pipeline)) {
+      const current = await this.getApp(app.pipeline, app.phase, app.name, context);
+      const live = current.spec as any;
+      if (!live) throw new Error('Unable to load current app');
+      if (live.staticRelease) {
+        const spec = appl.spec as any;
+        for (const key of ['staticRelease', 'image', 'imagePullSecrets', 'serviceAccount',
+                           'branch', 'buildstrategy', 'deploymentstrategy', 'gitrepo']) {
+          spec[key] = live[key];
+        }
+      }
+    }
 
     const namespace = app.pipeline + '-' + app.phase;
 
